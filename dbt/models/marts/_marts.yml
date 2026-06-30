@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: dim_route
+    columns:
+      - name: route_id
+        tests: [not_null, unique]
+  - name: dim_community_area
+    description: 77 Chicago community areas + ACS demographics.
+    columns:
+      - name: area_number
+        tests: [not_null, unique]
+  - name: fct_on_time_performance
+    columns:
+      - name: route_id
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_route'), field: route_id}
+      - name: on_time_pct
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 100}
+  - name: fct_headway_adherence
+    columns:
+      - name: adherence_pct
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 100}
+  - name: fct_ghost_bus
+    columns:
+      - name: ghost_bus_pct
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 100}
+  - name: mart_equity_by_community_area
+    description: Headline equity overlay; Tableau reads this.
+    columns:
+      - name: area_number
+        tests: [not_null, unique]
+      - name: on_time_pct
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 100, where: "on_time_pct is not null"}
+      - name: reliability_index
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, max_value: 100}

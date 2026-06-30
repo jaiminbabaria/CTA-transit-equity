@@ -1,0 +1,5 @@
+# Mirror of pins baked into the Airflow image (for reference / local runs).
+dbt-postgres==1.8.2
+great-expectations==0.18.19
+requests==2.32.3
+psycopg2-binary==2.9.9

@@ -1,0 +1,12 @@
+version: 2
+seeds:
+  - name: tract_community_area_xwalk
+    description: >
+      Census tract -> Chicago community area crosswalk used to aggregate
+      tract-level ACS estimates to the 77 community areas. The committed file is
+      a small illustrative stub; replace with the full crosswalk (e.g. from the
+      CMAP/Chicago Data Portal tract-to-CA lookup) for production aggregation.
+    config:
+      column_types:
+        census_tract_geoid: text
+        area_number: integer

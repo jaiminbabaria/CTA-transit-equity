@@ -1,0 +1,14 @@
+# Used by dbt inside the Airflow container (DBT_PROFILES_DIR=/opt/airflow/dbt).
+cta:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PG_HOST', 'db') }}"
+      port: "{{ env_var('PG_PORT', '5432') | int }}"
+      user: "{{ env_var('PG_USER', 'cta') }}"
+      password: "{{ env_var('PG_PASSWORD', 'cta') }}"
+      dbname: "{{ env_var('PG_DATABASE', 'cta') }}"
+      schema: marts
+      threads: 4
+      sslmode: prefer

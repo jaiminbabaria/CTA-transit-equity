@@ -1,0 +1,12 @@
+.env
+*.pyc
+__pycache__/
+airflow/logs/
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+great_expectations/uncommitted/
+data/raw/
+*.zip
+.DS_Store
+.venv/

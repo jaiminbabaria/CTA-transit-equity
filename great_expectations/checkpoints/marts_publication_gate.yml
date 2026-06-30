@@ -1,0 +1,17 @@
+name: marts_publication_gate
+config_version: 1.0
+class_name: Checkpoint
+run_name_template: "%Y%m%d-%H%M%S-marts-gate"
+validations:
+  - batch_request:
+      datasource_name: cta_warehouse
+      data_connector_name: default_inferred_data_connector
+      data_asset_name: marts.mart_equity_by_community_area
+      data_connector_query:
+        index: -1
+    expectation_suite_name: cta.marts_equity_suite
+action_list:
+  - name: store_validation_result
+    action: {class_name: StoreValidationResultAction}
+  - name: update_data_docs
+    action: {class_name: UpdateDataDocsAction}

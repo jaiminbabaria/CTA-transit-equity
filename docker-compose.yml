@@ -1,0 +1,122 @@
+# CTA Transit Equity & Reliability Pipeline
+# ---------------------------------------------------------------------------
+# Services:
+#   db        - PostgreSQL 16 + PostGIS 3.4 (raw events, dims, dbt marts)
+#   poller    - long-running CTA Bus Tracker poller (60s loop -> raw schema)
+#   airflow-* - Airflow 2.9 (orchestrates GTFS load, dbt, Great Expectations)
+#
+# Design note: the 60s real-time poll is NOT an Airflow DAG. Airflow is poor at
+# sub-minute cadence (scheduler/executor latency, file-process interval). The
+# poller is a dedicated containerized service; Airflow runs the BATCH layers.
+# ---------------------------------------------------------------------------
+x-airflow-common: &airflow-common
+  build:
+    context: ./airflow
+    dockerfile: Dockerfile
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD:-airflow}@db:5432/${AIRFLOW_DB_NAME:-airflow}
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+    # Connection used by DAGs to reach the warehouse
+    PG_HOST: db
+    PG_PORT: "5432"
+    PG_DATABASE: ${POSTGRES_DB:-cta}
+    PG_USER: ${POSTGRES_USER:-cta}
+    PG_PASSWORD: ${POSTGRES_PASSWORD:-cta}
+    CENSUS_API_KEY: ${CENSUS_API_KEY:-}
+    DBT_PROFILES_DIR: /opt/airflow/dbt
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./airflow/plugins:/opt/airflow/plugins
+    - ./airflow/logs:/opt/airflow/logs
+    - ./dbt:/opt/airflow/dbt
+    - ./great_expectations:/opt/airflow/great_expectations
+    - ./ingestion:/opt/airflow/ingestion
+    - ./scripts:/opt/airflow/scripts
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: cta_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cta}
+      POSTGRES_DB: ${POSTGRES_DB:-cta}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cta} -d ${POSTGRES_DB:-cta}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  poller:
+    build:
+      context: ./ingestion
+      dockerfile: Dockerfile
+    container_name: cta_poller
+    command: ["python", "-u", "poller.py"]
+    environment:
+      CTA_API_KEY: ${CTA_API_KEY:?set CTA_API_KEY in .env}
+      CTA_ROUTES: ${CTA_ROUTES:-}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-60}
+      PG_HOST: db
+      PG_PORT: "5432"
+      PG_DATABASE: ${POSTGRES_DB:-cta}
+      PG_USER: ${POSTGRES_USER:-cta}
+      PG_PASSWORD: ${POSTGRES_PASSWORD:-cta}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: cta_airflow_init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username "${AIRFLOW_ADMIN_USER:-admin}" \
+          --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+          --firstname Admin --lastname User --role Admin \
+          --email admin@example.com || true
+    restart: on-failure
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: cta_airflow_web
+    command: webserver
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: cta_airflow_scheduler
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:

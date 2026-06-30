@@ -1,0 +1,33 @@
+name: cta_transit_equity
+version: "1.0.0"
+config-version: 2
+profile: cta
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Reliability thresholds (seconds). Overridable at runtime with --vars.
+  otp_early_tolerance_sec: 60
+  otp_late_tolerance_sec: 300
+  ghost_observation_window_sec: 900
+  # Distance (meters) within which a vehicle ping "serves" a scheduled stop.
+  stop_match_radius_m: 120
+
+models:
+  cta_transit_equity:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  cta_transit_equity:
+    +schema: raw

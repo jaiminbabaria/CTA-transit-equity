@@ -1,0 +1,10 @@
+# Local/dev convenience deps (containers pin their own; see Dockerfiles)
+requests==2.32.3
+psycopg2-binary==2.9.9
+SQLAlchemy==1.4.52
+pandas==2.2.2
+geopandas==0.14.4
+shapely==2.0.4
+python-dotenv==1.0.1
+great-expectations==0.18.19
+dbt-postgres==1.8.2

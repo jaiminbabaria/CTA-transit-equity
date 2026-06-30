@@ -1,0 +1,30 @@
+{
+  "expectation_suite_name": "cta.raw_realtime_suite",
+  "ge_cloud_id": null,
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": {"min_value": 1, "max_value": null},
+      "meta": {"note": "Pre-mart gate: poller must have landed at least one ping."}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "vid"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "tmstmp"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {"column": "lat", "min_value": 41.6, "max_value": 42.1},
+      "meta": {"note": "Chicago latitude bounds."}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {"column": "lon", "min_value": -88.0, "max_value": -87.5},
+      "meta": {"note": "Chicago longitude bounds."}
+    }
+  ],
+  "meta": {"great_expectations_version": "0.18.19"}
+}

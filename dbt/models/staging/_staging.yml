@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Landing zone written by the poller and batch loaders.
+    tables:
+      - name: vehicle_positions
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 10, period: minute}
+          error_after: {count: 60, period: minute}
+        columns:
+          - name: vid
+            tests: [not_null]
+          - name: tmstmp
+            tests: [not_null]
+      - name: predictions
+      - name: poll_log
+      - name: gtfs_routes
+        columns:
+          - name: route_id
+            tests: [not_null, unique]
+      - name: gtfs_trips
+      - name: gtfs_stops
+      - name: gtfs_stop_times
+      - name: gtfs_calendar
+      - name: gtfs_calendar_dates
+      - name: community_areas
+        columns:
+          - name: area_number
+            tests: [not_null, unique]
+      - name: acs_community_area
+
+models:
+  - name: stg_cta__vehicle_positions
+    columns:
+      - name: vehicle_id
+        tests: [not_null]
+      - name: route_id
+        tests: [not_null]
+  - name: stg_gtfs__routes
+    columns:
+      - name: route_id
+        tests: [not_null, unique]
+  - name: stg_gtfs__stops
+    columns:
+      - name: stop_id
+        tests: [not_null, unique]
+  - name: stg_gtfs__stop_times
+    columns:
+      - name: trip_id
+        tests: [not_null]
